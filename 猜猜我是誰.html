@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>猜猜我是誰</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b30;color:#eef3ff;font-family:system-ui,'Microsoft JhengHei',sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}main{width:min(560px,100%)}header{display:flex;align-items:center;justify-content:space-between;color:#a9bcda;font-size:14px}.card{background:#1c2b44;border:1px solid #344761;border-radius:24px;padding:clamp(20px,5vw,36px);margin-top:18px;box-shadow:0 18px 50px #0003}h1{font-size:clamp(32px,8vw,48px);margin:14px 0 4px;letter-spacing:2px}p{line-height:1.6;color:#b5c7e1}.avatar{width:94px;height:94px;margin:20px auto;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6d5dfc,#27b7a4);font-size:58px;font-weight:bold}.center{text-align:center}.clue{padding:14px;background:#253752;border-radius:12px;margin:8px 0;line-height:1.5}.locked{color:#8194b1;background:#223149}small{color:#79dfcf;font-weight:bold;margin-right:8px}input,button{font:inherit;border-radius:12px;padding:13px 16px}input{width:100%;background:#111e32;border:1px solid #506581;color:white;margin:12px 0}button{cursor:pointer;border:0;background:#79dfcf;color:#102a30;font-weight:700}button:disabled{opacity:.45;cursor:default}.row{display:flex;gap:10px}.row button{flex:1}.secondary{background:#304561;color:#e4edff}#message{min-height:28px;color:#ffd68a}.bar{height:5px;border-radius:6px;background:#344761;margin-top:12px;overflow:hidden}#progress{height:100%;background:#79dfcf;transition:width .2s}footer{text-align:center;margin-top:16px;color:#8297b6;font-size:13px}
+</style>
+<main><header><span>✦ 同學猜謎</span><span id="score"></span></header><div class="bar"><div id="progress"></div></div>
+<section class="card"><div class="center"><div class="avatar" id="avatar">?</div><div id="round"></div><h1>猜猜我是誰</h1><p>根據線索，猜出這位同學！越早猜中，分數越高。</p></div>
+<div id="clues"></div><form id="form"><input id="answer" placeholder="輸入同學座號" autocomplete="off" aria-label="同學座號" required><div class="row"><button type="submit">提交答案</button><button type="button" class="secondary" id="hint">下一條線索</button></div></form><p id="message" role="status"></p><button id="next" hidden style="width:100%">下一題 →</button></section><footer>共 10 題 · 每題最多 3 條線索</footer></main>
+<div id="manage" style="position:fixed;bottom:12px;right:12px"><button class="secondary" id="edit">新增同學</button></div>
+<dialog id="dialog" style="background:#1c2b44;color:#eef3ff;border:1px solid #506581;border-radius:18px;width:min(420px,90vw)">
+<h2>新增同學</h2><form id="add"><label>座號<input id="number" type="number" min="1" required></label><label>三條線索（每行一條）<textarea id="features" required rows="5" style="width:100%;font:inherit;padding:10px;border-radius:8px"></textarea></label><p id="error" role="status"></p><div class="row"><button type="submit">儲存並重新開始</button><button type="button" class="secondary" id="cancel">取消</button></div></form></dialog>
+<script>
+const bank=[
+[['8','8號'],['喜歡騎腳踏車。','理科很好，文科比較不擅長。','頭髮捲捲的，魔方和打字都很快，也很懂電腦。']],
+[['9','9號'],['英文非常好。','很懂電腦，打字超快。','髮型像高麗菜，頭髮完全不捲。']],
+[['11','11號'],['會轉魔方。','有時候比較吵。','身高非常高。']],
+[['12','12號'],['喜歡數學。','程式寫得不錯，魔方也轉得蠻快。','頭髮很捲。']],
+[['17','17號'],['喜歡看動畫，也愛唱歌。','很會烘焙和做手工，國文很好。','有時突然講出日文，還有「犀牛」這個線索。']],
+[['18','18號'],['想考北一女。','文科很好，理科比較不擅長，頭髮很捲。','戀情結束後會一直罵對方。']],
+[['20','20號'],['作文很好。','喜歡蜘蛛，討厭老鼠。','還有「蜘蛛人」這個線索。']],
+[['21','21號'],['有戴眼鏡。','參加管樂團，音樂很好。','最近終於學會轉魔方。']],
+[['24','24號'],['愛唱歌。','很會跳舞。','也會轉魔方。']],
+[['25','25號'],['聲音低沉。','唱歌很好聽。','很會背魔方公式。']]
+];
+const $=id=>document.getElementById(id);let order,idx,level,total,done;
+const norm=s=>s.toLowerCase().replace(/[\s·・．.，,]/g,'');
+function start(){order=[...bank].sort(()=>Math.random()-.5);idx=0;total=0;init()}
+function init(){level=1;done=false;$('answer').value='';$('answer').disabled=false;$('form').hidden=false;$('next').hidden=true;$('message').textContent='';$('avatar').textContent='?';render()}
+function render(){ $('score').textContent='分數 '+total;$('round').textContent='第 '+(idx+1)+' / '+order.length+' 題';$('progress').style.width=((idx+(done?1:0))/order.length*100)+'%';$('clues').replaceChildren();order[idx][1].forEach((c,i)=>{let el=document.createElement('div');el.className='clue'+(i>=level?' locked':'');el.textContent=i<level?'線索 '+(i+1)+'　'+c:'🔒 線索 '+(i+1)+' 尚未揭曉';$('clues').append(el)});$('hint').disabled=level>=3;}
+function finish(ok){done=true;if(ok)total+=4-level;$('avatar').textContent=ok?'✓':'!';$('message').textContent=ok?'答對了！獲得 '+(4-level)+' 分。':'答案是 '+order[idx][0][0]+'。';$('form').hidden=true;$('next').hidden=false;$('next').textContent=idx===order.length-1?'查看結果':'下一題 →';render()}
+$('hint').onclick=()=>{if(level<3){level++;render()}};
+$('form').onsubmit=e=>{e.preventDefault();let v=norm($('answer').value);if(order[idx][0].some(a=>norm(a)===v)){finish(true)}else if(level<3){level++;$('message').textContent='再試一次，已揭曉下一條線索。';render()}else{finish(false)}};
+$('next').onclick=()=>{if(idx<order.length-1){idx++;init()}else if(idx===order.length-1){idx++;$('avatar').textContent='★';$('round').textContent='遊戲結束';$('clues').replaceChildren();$('message').textContent='總分 '+total+' / '+(order.length*3)+' 分';$('next').textContent='再玩一次';$('progress').style.width='100%'}else{start()}};
+const storageKey='class-guess-extra-v1';
+try{let extra=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(extra))extra.forEach(x=>bank.push(x))}catch(e){}
+function count(){document.querySelector('footer').textContent='共 '+bank.length+' 題 · 每題最多 3 條線索'}
+$('edit').onclick=()=>{$('error').textContent='';$('dialog').showModal()};
+$('cancel').onclick=()=>$('dialog').close();
+$('add').onsubmit=e=>{e.preventDefault();let n=String(Number($('number').value)),lines=$('features').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(bank.some(b=>b[0][0]===n)||lines.length!==3){$('error').textContent='請使用尚未存在的座號，並填寫三條線索。';return}let entry=[[n,n+'號'],lines];try{let extra=JSON.parse(localStorage.getItem(storageKey)||'[]');extra.push(entry);localStorage.setItem(storageKey,JSON.stringify(extra))}catch(e){$('error').textContent='無法儲存，請確認瀏覽器允許本機儲存。';return}bank.push(entry);$('add').reset();$('dialog').close();count();start()};
+count();start();
+</script></html>
+
+
+
